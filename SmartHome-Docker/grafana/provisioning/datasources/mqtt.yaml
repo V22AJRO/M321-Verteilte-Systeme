@@ -1,0 +1,11 @@
+apiVersion: 1
+
+datasources:
+  - name: SmartHome-MQTT
+    type: grafana-mqtt-datasource
+    uid: dg6cwaglzv7r4a
+    access: proxy
+    isDefault: true
+    editable: true
+    jsonData:
+      uri: tcp://smarthome-mqtt-broker:1883

@@ -1,0 +1,121 @@
+services:
+
+  # Zentraler MQTT-Broker
+  mqtt-broker:
+    build: ./mqtt-broker
+    image: smarthome-mqtt-broker:1.0
+    container_name: smarthome-mqtt-broker
+    networks:
+      - smarthome-network
+    volumes:
+      - mqtt-data:/mosquitto/data
+    healthcheck:
+      test: ["CMD", "mosquitto_pub", "-h", "localhost", "-t", "healthcheck", "-m", "ok"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  # Bash-Sensor R1
+  bash-r1:
+    build: ./bash-sensors
+    image: smarthome-bash-sensor:1.0
+    container_name: smarthome-bash-r1
+    command: ["r1"]
+    environment:
+      MQTT_HOST: smarthome-mqtt-broker
+      TOPIC_PREFIX: bash
+      INTERVALL: "1"
+    networks:
+      - smarthome-network
+    depends_on:
+      mqtt-broker:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Bash-Sensor R2
+  bash-r2:
+    build: ./bash-sensors
+    image: smarthome-bash-sensor:1.0
+    container_name: smarthome-bash-r2
+    command: ["r2"]
+    environment:
+      MQTT_HOST: smarthome-mqtt-broker
+      TOPIC_PREFIX: bash
+      INTERVALL: "1"
+    networks:
+      - smarthome-network
+    depends_on:
+      mqtt-broker:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Java-Sensor R1
+  java-r1:
+    build: ./java-sensors
+    image: smarthome-java-sensor:1.0
+    container_name: smarthome-java-r1
+    environment:
+      MQTT_BROKER: tcp://smarthome-mqtt-broker:1883
+      MQTT_TOPIC: java/r1
+      INTERVAL_MS: "1000"
+    networks:
+      - smarthome-network
+    depends_on:
+      mqtt-broker:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Java-Sensor R2
+  java-r2:
+    build: ./java-sensors
+    image: smarthome-java-sensor:1.0
+    container_name: smarthome-java-r2
+    environment:
+      MQTT_BROKER: tcp://smarthome-mqtt-broker:1883
+      MQTT_TOPIC: java/r2
+      INTERVAL_MS: "1000"
+    networks:
+      - smarthome-network
+    depends_on:
+      mqtt-broker:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Grafana zur Visualisierung der Sensordaten
+  grafana:
+    build: ./grafana
+    image: smarthome-grafana:1.0
+    container_name: smarthome-grafana
+    ports:
+      - "127.0.0.1:3001:3000"
+    volumes:
+      - grafana-data:/var/lib/grafana
+
+      # Automatische Bereitstellung der Grafana-Konfiguration
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+
+      # Automatischer Import des SmartHome-Dashboards
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+
+    networks:
+      - smarthome-network
+    depends_on:
+      mqtt-broker:
+        condition: service_healthy
+    restart: unless-stopped
+
+# Gemeinsames Docker-Netzwerk
+networks:
+  smarthome-network:
+    name: smarthome-network
+    driver: bridge
+
+# Persistente Datenspeicherung
+volumes:
+  mqtt-data:
+    name: smarthome-mqtt-data
+
+  grafana-data:
+    name: smarthome-grafana-data
+

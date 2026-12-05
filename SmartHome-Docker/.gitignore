@@ -1,0 +1,15 @@
+target/
+*.class
+*.jar
+.idea/
+.vscode/
+.env
+.env.*
+*.pem
+*.key
+*.log
+*.tmp
+*~
+*.db
+*.sqlite
+*.sqlite3
