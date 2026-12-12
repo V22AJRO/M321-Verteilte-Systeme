@@ -1,0 +1,17 @@
+# Grafana Provisioning API Version
+apiVersion: 1
+
+datasources:
+
+  # Prometheus-Datenquelle fuer das Systemmonitoring
+  - name: SmartHome-Prometheus
+    type: prometheus
+    uid: smarthome-prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: false
+    editable: true
+
+    jsonData:
+      httpMethod: POST
+      timeInterval: 15s

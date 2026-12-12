@@ -1,0 +1,22 @@
+# Globale Prometheus-Konfiguration
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+# Definition der zu überwachenden Systeme
+scrape_configs:
+
+  # Überwachung von Prometheus selbst
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']
+
+  # Ueberwachung der Docker-Container durch cAdvisor
+  - job_name: 'cadvisor'
+    static_configs:
+      - targets: ['cadvisor:8080']
+
+  # Ueberwachung des MQTT-Brokers durch Mosquitto-Exporter
+  - job_name: 'mosquitto'
+    static_configs:
+      - targets: ['mosquitto-exporter:9234']
