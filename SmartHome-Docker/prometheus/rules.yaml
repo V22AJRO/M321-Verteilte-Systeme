@@ -1,0 +1,57 @@
+groups:
+
+  # Ueberwachung der Erreichbarkeit des Demo-Nodes
+  - name: node_monitoring
+    rules:
+
+      - alert: NodeDown
+        expr: up{job="nodes"} == 0
+        for: 1m
+
+        labels:
+          severity: critical
+
+        annotations:
+          summary: "Node nicht erreichbar: {{ $labels.instance }}"
+          description: "Der Node-Exporter ist seit mindestens einer Minute nicht erreichbar."
+
+  # Ueberwachung der SmartHome-Anwendungscontainer
+  - name: container_monitoring
+    rules:
+
+      - alert: ContainerDown
+        expr: |
+          (
+            # Veraltete Messwerte von SmartHome-Containern erkennen
+            (
+              time() - max by (job, name) (
+                container_last_seen{
+                  job="cadvisor",
+                  name=~"smarthome-(bash-r1|bash-r2|java-r1|java-r2|mqtt-broker|grafana|mosquitto-exporter)"
+                }
+              ) > 30
+            )
+            or
+            absent(container_last_seen{job="cadvisor",name="smarthome-bash-r1"})
+            or
+            absent(container_last_seen{job="cadvisor",name="smarthome-bash-r2"})
+            or
+            absent(container_last_seen{job="cadvisor",name="smarthome-java-r1"})
+            or
+            absent(container_last_seen{job="cadvisor",name="smarthome-java-r2"})
+            or
+            absent(container_last_seen{job="cadvisor",name="smarthome-mqtt-broker"})
+            or
+            absent(container_last_seen{job="cadvisor",name="smarthome-grafana"})
+            or
+            absent(container_last_seen{job="cadvisor",name="smarthome-mosquitto-exporter"})
+          )
+          and on() (up{job="cadvisor"} == 1)
+        for: 1m
+
+        labels:
+          severity: critical
+
+        annotations:
+          summary: "Container ausgefallen: {{ $labels.name }}"
+          description: "Der Container {{ $labels.name }} wird seit mindestens einer Minute nicht mehr von cAdvisor erfasst."
