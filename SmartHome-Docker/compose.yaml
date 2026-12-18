@@ -105,6 +105,68 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+
+  # Prometheus zur Erfassung und Speicherung von Systemmetriken
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    container_name: smarthome-prometheus
+    ports:
+      - "127.0.0.1:9090:9090"
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      # Alarmierungsregeln fuer Prometheus
+      - ./prometheus/rules.yaml:/etc/prometheus/rules.yaml:ro
+      - prometheus-data:/prometheus
+    networks:
+      - smarthome-network
+    restart: unless-stopped
+
+
+  # cAdvisor zur Ueberwachung der Docker-Container
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:v0.49.2
+    container_name: smarthome-cadvisor
+    privileged: true
+    cgroup: host
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker:/var/lib/docker:ro
+      - /dev/disk:/dev/disk:ro
+    devices:
+      - /dev/kmsg:/dev/kmsg
+    networks:
+      - smarthome-network
+    restart: unless-stopped
+
+
+  # Mosquitto-Exporter zur Ueberwachung des MQTT-Brokers
+  mosquitto-exporter:
+    image: sapcc/mosquitto-exporter@sha256:241570341cd144c27ca0952255a2726a4964b7397bfed93a98707b32eb06858c
+    container_name: smarthome-mosquitto-exporter
+    environment:
+      BROKER_ENDPOINT: tcp://smarthome-mqtt-broker:1883
+    ports:
+      - "127.0.0.1:9234:9234"
+    networks:
+      - smarthome-network
+    depends_on:
+      mqtt-broker:
+        condition: service_healthy
+    restart: unless-stopped
+
+
+  # Node-Exporter zur Ueberwachung des Demo-Nodes
+  node-exporter:
+    image: prom/node-exporter:v1.7.0
+    container_name: smarthome-node-exporter
+    networks:
+      - smarthome-network
+    restart: unless-stopped
+
 # Gemeinsames Docker-Netzwerk
 networks:
   smarthome-network:
@@ -119,3 +181,6 @@ volumes:
   grafana-data:
     name: smarthome-grafana-data
 
+  # Persistente Speicherung der Prometheus-Metriken
+  prometheus-data:
+    name: smarthome-prometheus-data
